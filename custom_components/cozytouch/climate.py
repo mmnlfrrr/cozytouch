@@ -33,6 +33,11 @@ PRESET_BASIC = "basic"
 PRESET_PROG = "prog"
 PRESET_OVERRIDE = "override"
 
+# Home Assistant 2026.11 renamed the temperature API of climate entities to
+# native_* and deprecated the old names (removed in 2027.11). Older versions
+# only know the old names, so both are served depending on the running version.
+_HAS_NATIVE_TEMPERATURE = hasattr(ClimateEntity, "native_current_temperature")
+
 
 # config flow setup
 async def async_setup_entry(
@@ -98,7 +103,10 @@ class CozytouchClimate(ClimateEntity, CozytouchSensor):
         self._native_value = 0
         self._current_value = None
         self._attr_native_step = 0.5
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+        if _HAS_NATIVE_TEMPERATURE:
+            self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+        else:
+            self._attr_temperature_unit = UnitOfTemperature.CELSIUS
         self._attr_min_temp = 0
         self._attr_max_temp = 30
         self._attr_supported_features = (
@@ -355,14 +363,19 @@ class CozytouchClimate(ClimateEntity, CozytouchSensor):
         self.async_write_ha_state()
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         """Return current temperature."""
         return self._current_value
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         """Return target temperature."""
         return self._native_value
+
+    if not _HAS_NATIVE_TEMPERATURE:
+        # Home Assistant before 2026.11 only reads the old property names.
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
 
     async def async_set_temperature(self, **kwargs):
         """Set new target temperature."""
