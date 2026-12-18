@@ -235,8 +235,9 @@ async def async_setup_entry(
                     config_title=config_entry.title,
                     config_uniq_id=config_entry.entry_id,
                     coordinator=hub,
-                    device_class=SensorDeviceClass.BATTERY,
+                    device_class=None,
                     native_unit_of_measurement=PERCENTAGE,
+                    state_class=SensorStateClass.MEASUREMENT,
                 )
             )
         elif capability["type"] == "time":

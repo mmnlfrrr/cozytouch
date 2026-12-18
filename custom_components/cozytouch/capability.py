@@ -638,6 +638,7 @@ def get_capability_infos(modelInfos: dict, capabilityId: int, capabilityValue: s
         capability["name"] = "hot_water_available"
         capability["type"] = "percentage"
         capability["category"] = "sensor"
+        capability["icon"] = "mdi:water-percent"
 
     elif capabilityId == 280:
         capability["name"] = "cold_water_temperature"
