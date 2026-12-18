@@ -120,6 +120,16 @@ def get_field(consumptions: dict, consumptionType: int, mode: int, field: str):
     return 0 if series_reported else None
 
 
+def get_period_start(consumptions: dict, consumptionType: int) -> int | None:
+    """Return the start of the period a series is reported for, as a timestamp."""
+    dates = [
+        entry["date"]
+        for key, entry in consumptions.items()
+        if key[0] == consumptionType and entry.get("date") is not None
+    ]
+    return max(dates) if dates else None
+
+
 def get_series_currency(consumptions: dict, consumptionType: int) -> str | None:
     """Return the ISO currency the given series is billed in, when known."""
     for key, entry in consumptions.items():
