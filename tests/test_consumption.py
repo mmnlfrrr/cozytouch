@@ -27,6 +27,7 @@ CONSUMPTION_TYPE_ELECTRICITY = consumption.CONSUMPTION_TYPE_ELECTRICITY
 CONSUMPTION_TYPE_WATER = consumption.CONSUMPTION_TYPE_WATER
 get_currency = consumption.get_currency
 get_field = consumption.get_field
+get_period_start = consumption.get_period_start
 get_series_currency = consumption.get_series_currency
 parse_latest_consumptions = consumption.parse_latest_consumptions
 sum_field = consumption.sum_field
@@ -166,6 +167,15 @@ def test_a_reported_period_with_an_empty_field_is_a_zero():
         )
         == 2.01
     )
+
+
+def test_period_start_is_the_latest_day():
+    """The cost resets with the day it is reported for."""
+    parsed = load()
+    start = get_period_start(parsed, CONSUMPTION_TYPE_ELECTRICITY)
+    assert start == next(iter(parsed.values()))["date"]
+    assert get_period_start({}, CONSUMPTION_TYPE_ELECTRICITY) is None
+
 
 if __name__ == "__main__":
     for name, test in sorted(globals().items()):

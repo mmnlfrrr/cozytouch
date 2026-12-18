@@ -36,6 +36,7 @@ from .consumption import (
     CONSUMPTION_MODE_PEAK,
     CONSUMPTION_TYPE_ELECTRICITY,
     CONSUMPTION_TYPE_WATER,
+    get_period_start,
     get_series_currency,
     get_field,
     sum_field,
@@ -960,10 +961,30 @@ class CozytouchConsumptionSensor(CozytouchSensor):
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = native_unit_of_measurement
 
-        # These are daily buckets: they only grow through the day and start
-        # again from a small value at midnight, which is what TOTAL_INCREASING
-        # describes. It is also what lets the energy dashboard accept them.
-        self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        if device_class == SensorDeviceClass.MONETARY:
+            # Home Assistant only accepts TOTAL for monetary sensors. The cost
+            # is a daily bucket, so last_reset tells it when the bucket started.
+            self._attr_state_class = SensorStateClass.TOTAL
+        else:
+            # These are daily buckets: they only grow through the day and start
+            # again from a small value at midnight, which is what
+            # TOTAL_INCREASING describes. It is also what lets the energy
+            # dashboard accept them.
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    @property
+    def last_reset(self) -> datetime.datetime | None:
+        """Start of the daily period the cost is reported for."""
+        if self._attr_state_class != SensorStateClass.TOTAL:
+            return None
+
+        start = get_period_start(
+            self.coordinator.get_consumptions(), self._consumption_type
+        )
+        if start is None:
+            return None
+
+        return datetime.datetime.fromtimestamp(start, datetime.timezone.utc)
 
     @property
     def native_unit_of_measurement(self):
